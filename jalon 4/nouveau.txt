@@ -1,0 +1,1 @@
+la fonction getline lit une ligne complete dans le fichier texte

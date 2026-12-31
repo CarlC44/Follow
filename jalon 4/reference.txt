@@ -1,0 +1,1 @@
+la fonction fgets lit une ligne dans un fichier

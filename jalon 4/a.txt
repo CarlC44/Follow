@@ -1,0 +1,1 @@
+La fonction                                         fgets en langage C permet de lire une ligne ou une suite de caractères depuis un flux (comme stdin ou un fichier) en toute sécurité, en évitant les dépassements de mémoire tampon (buffer overflows). Elle est définie dans l'en-tête stdio.h.

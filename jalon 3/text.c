@@ -131,7 +131,7 @@ s_tokens *texte_decoup(char*texte,HashTable *tab){
         if(!delim) {
             jeton->type=WORD;
             jeton->data.word=texte_ranger(tab,&texte[debut],longueur);
-        }else if(longueur <= 4) {
+        }else if(longueur <= 3) { /* space[4] : 3 caracteres + '\0' */
             jeton->type=SHORT_SPACE;
             for(int j=0;j<4;j++){
                 jeton->data.space[j]= '\0';
