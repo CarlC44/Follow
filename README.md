@@ -1,91 +1,103 @@
-# Follow
+# Follow — Comparaison de textes en C
 
-Projet en C réalisé dans le cadre de la Licence Informatique (L3) à l'Université de Bretagne Occidentale (UBO).
+Follow compare deux fichiers texte **mot par mot** et affiche les suppressions, les remplacements et les ajouts. Il s’appuie sur la **plus longue sous-séquence commune** (PLSC) pour retrouver les mots qui restent dans le même ordre, même lorsque d’autres mots les séparent.
 
-Le projet construit, étape par étape, les briques d'un outil de traitement de texte : une **liste chaînée générique**, une **table de hachage de mots**, puis un **découpage du texte en jetons** (mots et espaces). Chaque étape est validée par une suite de tests automatisés.
+| Version | Texte |
+| --- | --- |
+| Référence | le petit chat dort sur le canapé |
+| Nouvelle version | le chat joue sur le canapé bleu |
 
-## Organisation
-
-Le projet est découpé en trois jalons, chacun dans son propre dossier et compilable séparément.
-
-| Dossier   | Module ajouté            | Contenu                                                                 |
-|-----------|--------------------------|-------------------------------------------------------------------------|
-| `jalon 1` | `list.c` / `list.h`      | Liste chaînée générique (`void *`)                                      |
-| `jalon 2` | `strhash.c` / `strhash.h`| Table de hachage de chaînes, avec gestion des collisions par listes      |
-| `jalon 3` | `text.c` / `text.h`      | Chargement d'un fichier texte et découpage en jetons                     |
-
-### Jalon 1 : liste chaînée
-
-Liste simplement chaînée qui peut stocker n'importe quel type de donnée :
-- insertion en tête (`list_insert`) et en fin (`list_append`) ;
-- insertion triée sans doublon (`list_orderedAppend`), avec une fonction de comparaison passée en paramètre ;
-- lecture et modification d'un élément, suppression d'un élément ou de la tête ;
-- libération complète de la liste (`list_destroy`).
-
-### Jalon 2 : table de hachage
-
-Table de hachage qui stocke des mots et s'appuie sur la liste du jalon 1 pour gérer les collisions :
-- création et destruction de la table (`hash_create`, `hash_destroy`) ;
-- insertion, recherche et suppression d'un mot (`hash_insert`, `hash_get`, `hash_delete`) ;
-- statistiques sur le remplissage de la table (`hash_stats`).
-
-### Jalon 3 : découpage du texte
-
-- `texte_charger` : lit tout un fichier texte en mémoire ;
-- `texte_decoup` : découpe le texte en jetons et enregistre chaque mot dans la table de hachage.
-
-Chaque jeton garde son type et sa position (`textOffset`) dans le texte d'origine :
-
-| Type          | Signification                                         |
-|---------------|-------------------------------------------------------|
-| `WORD`        | un mot                                                |
-| `SHORT_SPACE` | un court groupe d'espaces, tabulations ou sauts de ligne |
-| `SPACE`       | un groupe de séparateurs plus long                    |
-
-La structure prévoit aussi les types `ERASE`, `INSERT`, `REPLACE` et `EMPTY` pour les étapes suivantes du projet.
-
-## Compilation
-
-Chaque jalon a son propre `makefile` et se compile avec `gcc -W -Wall -Werror` : aucun avertissement n'est toléré.
-
-```bash
-cd "jalon 3"
-make          # compile l'exécutable jalon3
-make clean    # supprime l'exécutable et les fichiers .o
+```text
+Longueur de la PLSC : 5
+le [-petit-] chat [~joue~] sur le canapé [+bleu+]
 ```
 
-## Utilisation
+Dans cet exemple, « petit » disparaît, « dort » devient « joue » et « bleu » est ajouté. Les cinq mots conservés dans l’ordre forment la séquence « le chat sur le canapé ».
 
-Les jalons 1 et 2 lancent directement leurs tests :
+## Démarrage rapide
 
-```bash
-./jalon1
-./jalon2
+Un terminal Linux ou WSL avec Git, GCC et Make suffit. Chaque jalon possède son propre `makefile`. Pour comparer deux fichiers, on peut compiler directement le quatrième.
+
+```sh
+git clone https://github.com/CarlC44/Follow.git
+cd Follow
+make -C "jalon 4"
+"./jalon 4/jalon4" "jalon 4/reference.txt" "jalon 4/nouveau.txt"
 ```
 
-Le jalon 3 prend un fichier texte en argument. Le fichier `a.txt` fourni sert de texte de test :
+Pour comparer vos propres fichiers, passez d’abord le texte de référence, puis la nouvelle version. Les commandes suivantes s’exécutent depuis la racine du dépôt.
 
-```bash
-./jalon3 a.txt
+```sh
+"./jalon 4/jalon4" ancien.txt revision.txt
 ```
 
-Exemple de sortie :
+### Lire le résultat
 
+| Affichage | Jeton | Interprétation |
+| --- | --- | --- |
+| `chat` | `WORD` | Mot commun aux deux versions |
+| `[-petit-]` | `ERASE` | Mot supprimé du texte de référence |
+| `[~joue~]` | `REPLACE` | Nouveau mot qui remplace l’ancien |
+| `[+bleu+]` | `INSERT` | Mot ajouté dans la nouvelle version |
+
+## Les quatre jalons
+
+Ce projet a été réalisé en binôme en troisième année de licence informatique à l’Université de Bretagne Occidentale (UBO). Chaque dossier contient les sources nécessaires pour compiler le jalon correspondant.
+
+| Dossier | Module principal | Rôle |
+| --- | --- | --- |
+| [Jalon 1](./jalon%201/) | `list.c` et `list.h` | Manipuler des listes simplement chaînées génériques avec `void *` et insérer des éléments triés sans doublon. |
+| [Jalon 2](./jalon%202/) | `strhash.c` et `strhash.h` | Stocker des chaînes dans une table de hachage, gérer les collisions par listes et mesurer le remplissage de la table. |
+| [Jalon 3](./jalon%203/) | `text.c` et `text.h` | Charger un fichier, séparer les mots des espaces et mémoriser la position de chaque jeton. |
+| [Jalon 4](./jalon%204/) | `align.c` et `align.h` | Calculer la PLSC et construire le texte aligné à partir des deux versions. |
+
+### Du fichier aux jetons
+
+`texte_charger()` lit le fichier en mémoire. `texte_decoup()` regroupe ensuite les caractères consécutifs de même catégorie. Chaque jeton conserve sa position de départ en octets dans `textOffset`.
+
+- `WORD` représente un mot. Les deux textes partagent une table de hachage afin de réutiliser la même chaîne pour les mots identiques.
+- `SHORT_SPACE` contient de 1 à 3 séparateurs. La quatrième case de `space[4]` permet de terminer la chaîne par `\0`.
+- `SPACE` représente un groupe d’au moins 4 séparateurs.
+
+Les séparateurs reconnus sont l’espace, la tabulation (`\t`) et le saut de ligne (`\n`). La comparaison distingue les majuscules des minuscules et conserve la ponctuation.
+
+> **Fins de ligne Windows.** Avec des fichiers en CRLF, le caractère `\r` reste attaché au dernier mot de chaque ligne. Dans l’exemple fourni, `fichier\r` et `fichier` sont alors différents. La longueur affichée est de 6 avec ces fins de ligne et de 7 avec des fins de ligne LF.
+
+### Des jetons à l’alignement
+
+1. `extraire_mots()` sélectionne les mots. Les espaces ne comptent pas dans la longueur de la PLSC.
+2. `matrice_plsc()` calcule par programmation dynamique la longueur de la PLSC pour chaque paire de préfixes des deux textes.
+3. `remonter_matrice()` part de la dernière case et enregistre les opérations en sens inverse. Deux mots différents peuvent former un remplacement si la diagonale conserve la longueur de la PLSC.
+4. `construire_resultat()` remet les opérations dans l’ordre de lecture et réintroduit les espaces du nouveau texte.
+
+Pour deux textes de `m` et `n` mots, la matrice contient `(m + 1) × (n + 1)` entiers. Sa taille limite les comparaisons sur de longs documents.
+
+## Lancer les tests
+
+Les deux premiers jalons exécutent leurs tests sans argument. Le troisième vérifie le fichier texte passé en argument.
+
+```sh
+make -C "jalon 1"
+"./jalon 1/jalon1"
+
+make -C "jalon 2"
+"./jalon 2/jalon2"
+
+make -C "jalon 3"
+"./jalon 3/jalon3" "jalon 3/a.txt"
 ```
-.......TESTS ......
 
-OK Creation de la table de hachage
-OK Chargement du fichier
-OK Decoupage du texte
-...
+Le jalon 3 recalcule le nombre de groupes directement à partir du texte. Il vérifie aussi la reconstruction du fichier, les positions, les types, l’alternance entre mots et espaces et le partage des mots en mémoire. On peut donc changer de fichier sans modifier les valeurs attendues dans le code.
 
-......BILAN DES TESTS ......
+Avec `a.txt`, le bilan est le suivant.
+
+```text
 9 / 9 tests reussis
 ```
 
-Le programme renvoie `0` si tous les tests passent, et `1` sinon.
+Pour supprimer les fichiers objets et l’exécutable d’un jalon, utilisez sa cible `clean`. Par exemple, pour le jalon 4, lancez `make -C "jalon 4" clean`.
 
 ## Auteurs
 
-- Carl Chrys Nininahazwe ([CarlC44](https://github.com/CarlC44))
+- Carl Chrys Nininahazwe ([@CarlC44](https://github.com/CarlC44))
 - Anthony Kanaan
